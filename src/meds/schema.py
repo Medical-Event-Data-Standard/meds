@@ -76,6 +76,9 @@ class LabelSchema(PyArrowSchema):
       - 2 mandatory columns (`subject_id`, `prediction_time`)
       - 4 optional columns (`boolean_value`, `integer_value`, `float_value`, `categorical_value`). These
         represent the "labels" for the subject at the prediction time.
+      - 3 optional, nullable columns (`time_to_label_event`, `time_to_label_window_start`,
+        `time_to_label_window_end`). These say when, relative to the prediction time, the label was
+        settled and over which window it was assessed.
       - Extra columns are not allowed.
 
     Attributes:
@@ -89,6 +92,16 @@ class LabelSchema(PyArrowSchema):
         float_value: A float label for the subject at the prediction time. Used for regression.
         categorical_value: A string label for the subject at the prediction time. Used for multi-class
             classification.
+        time_to_label_event: The time from the prediction time to the event that determined the label, e.g.
+            the first occurrence of the outcome in the label window for a positive boolean label. Null when no
+            single event determined the label (e.g. a negative boolean label, settled by the outcome's
+            absence) or when it is not known. A duration with microsecond precision; negative if the event
+            precedes the prediction time.
+        time_to_label_window_start: The time from the prediction time to the start of the window over which
+            the label was assessed. Null when there is no such window or it is not known.
+        time_to_label_window_end: The time from the prediction time to the end of the window over which the
+            label was assessed: for a label settled by an event's absence, the last moment it could still
+            have changed. Null when there is no such window or it is not known.
     """
 
     allow_extra_columns: ClassVar[bool] = False
@@ -99,6 +112,9 @@ class LabelSchema(PyArrowSchema):
     integer_value: Optional(pa.int64(), nullable=False)
     float_value: Optional(pa.float32(), nullable=False)
     categorical_value: Optional(pa.string(), nullable=False)
+    time_to_label_event: Optional(pa.duration("us"), nullable=True)
+    time_to_label_window_start: Optional(pa.duration("us"), nullable=True)
+    time_to_label_window_end: Optional(pa.duration("us"), nullable=True)
 
 
 ############################################################

@@ -137,7 +137,7 @@ return nothing:
 
 ```python
 >>> import pyarrow as pa
->>> from datetime import datetime
+>>> from datetime import datetime, timedelta
 >>> query_tbl = pa.Table.from_pydict({
 ...     "time": [
 ...         datetime(2021, 3, 1),
@@ -435,6 +435,25 @@ they should have uniformly observed values). Only one of these columns should ge
 3. `float_value`: The label for tasks taking on float values (e.g., continuous numeric tasks)
 4. `categorical_value`: The label for tasks taking on categorical values.
 
+Finally, it contains three optional, _nullable_ duration columns that say _when_ each label was settled,
+relative to the prediction time. They are durations (`duration[us]`) rather than timestamps so that each is
+read directly as "how far after the prediction time", and they are signed: a negative value lies before the
+prediction time (which, for the label event, usually means the label leaks into the input).
+
+1. `time_to_label_event`: The time from the prediction time to the event that determined the label, such
+    as the first occurrence of the outcome in the label window for a positive boolean label. Null when no
+    single event determined the label (for example, a negative boolean label, which is settled by the
+    outcome's _absence_) or when it is not known.
+2. `time_to_label_window_start`: The time from the prediction time to the start of the window over which the
+    label was assessed. Null when there is no such window or it is not known.
+3. `time_to_label_window_end`: The time from the prediction time to the end of that window. For a label
+    settled by an event's absence, this is the last moment at which it could still have changed. Null when
+    there is no such window or it is not known.
+
+A task definition states how long its label window _may_ be. These columns record how long it _was_, sample
+by sample. They tell a model evaluation, for example, whether a task whose window runs for a year has all of
+its positives in the first month. Labelers that do not track them simply omit the columns.
+
 #### Examples:
 
 ```python
@@ -446,11 +465,22 @@ boolean_value: bool
 integer_value: int64
 float_value: float
 categorical_value: string
+time_to_label_event: duration[us]
+time_to_label_window_start: duration[us]
+time_to_label_window_end: duration[us]
 >>> LabelSchema.validate(pa.Table.from_pydict({
 ...     "subject_id": [1, 2, 3],
 ...     "prediction_time": [datetime(2021, 3, 1), datetime(2021, 4, 1), datetime(2021, 5, 1)],
 ...     "boolean_value": [True, False, False],
 ... })) # No issue
+>>> LabelSchema.validate(pa.Table.from_pydict({
+...     "subject_id": [1, 2],
+...     "prediction_time": [datetime(2021, 3, 1), datetime(2021, 4, 1)],
+...     "boolean_value": [True, False],
+...     "time_to_label_event": [timedelta(days=3), None],
+...     "time_to_label_window_start": [timedelta(0), timedelta(0)],
+...     "time_to_label_window_end": [timedelta(days=3), timedelta(days=30)],
+... })) # No issue: a negative label has no label event
 >>> LabelSchema.validate(pa.Table.from_pydict({
 ...     "subject_id": [1, 2, 3],
 ...     "prediction_time": [datetime(2021, 3, 1), datetime(2021, 4, 1), datetime(2021, 5, 1)],
