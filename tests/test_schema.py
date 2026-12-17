@@ -105,11 +105,26 @@ def test_label_schema_timing_columns():
             "time_to_label_window_start": None,
             "time_to_label_window_end": datetime.timedelta(days=30),
         },
+        {
+            # A labeler that knows none of the times for this sample.
+            "subject_id": 3,
+            "prediction_time": datetime.datetime(2020, 1, 1),
+            "boolean_value": True,
+            "time_to_label_event": None,
+            "time_to_label_window_start": None,
+            "time_to_label_window_end": None,
+        },
     ]
     aligned = LabelSchema.align(pa.Table.from_pylist(rows))
     LabelSchema.validate(aligned)
-    assert aligned.schema.field("time_to_label_event").type == pa.duration("us")
-    assert aligned.column("time_to_label_event").null_count == 1
+    expected_nulls = {
+        "time_to_label_event": 2,
+        "time_to_label_window_start": 2,
+        "time_to_label_window_end": 1,
+    }
+    for column, nulls in expected_nulls.items():
+        assert aligned.schema.field(column).type == pa.duration("us")
+        assert aligned.column(column).null_count == nulls
 
     # Omitted wholesale, they are not required.
     LabelSchema.validate(
