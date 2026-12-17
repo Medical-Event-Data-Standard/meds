@@ -234,7 +234,8 @@ class CodeMetadataSchema(PyArrowSchema):
     may or may not hold after pre-processing steps happen).
 
     This is a PyArrow schema that has
-        - 3 mandatory columns (`code`, `description`, `parent_codes`)
+        - 1 mandatory column (`code`)
+        - 3 optional columns (`description`, `parent_codes`, `unit`)
         - Extra columns are allowed.
 
     As with all PyArrow schemas, these columns may be null in the data.
@@ -246,8 +247,14 @@ class CodeMetadataSchema(PyArrowSchema):
         parent_codes: A list of string identifiers for "parents" of this code in an ontological sense. These
             codes may link to other codes in the `codes.parquet` file or to external vocabularies. Most
             typically, this is used to link to vocabularies in the OMOP CDM.
+        unit: The unit of `numeric_value` for every event with this code, as recorded by the source (no
+            normalisation is implied). Null when the code has no numeric values or the unit is unknown. There
+            is one unit per row: if a source records several units under one code, the ETL should put the
+            unit into the code or into a declared `code_modifier_columns` column, so that `numeric_value` is
+            comparable within a row of this table.
     """
 
     code: Required(pa.string(), nullable=False)
     description: Optional(pa.string())
     parent_codes: Optional(pa.list_(pa.string()))
+    unit: Optional(pa.string())

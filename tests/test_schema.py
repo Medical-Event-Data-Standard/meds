@@ -2,6 +2,8 @@ import datetime
 
 import jsonschema
 import pyarrow as pa
+import pytest
+from flexible_schema.exceptions import SchemaValidationError
 
 from meds import (
     CodeMetadataSchema,
@@ -53,6 +55,32 @@ def test_code_metadata_schema():
     ]
 
     _ = CodeMetadataSchema.align(pa.Table.from_pylist(code_metadata))
+
+
+def test_code_metadata_schema_unit():
+    """The optional unit column is a nullable string, one unit per row."""
+    code_metadata = [
+        {"code": "LAB//50912", "description": "Creatinine", "parent_codes": None, "unit": "mg/dL"},
+        {"code": "DIAGNOSIS//I10", "description": "Hypertension", "parent_codes": None, "unit": None},
+    ]
+
+    table = pa.Table.from_pylist(code_metadata)
+    table = table.set_column(
+        table.schema.get_field_index("unit"), "unit", table["unit"].cast(pa.large_string())
+    )
+
+    aligned = CodeMetadataSchema.align(table)
+    assert aligned.schema.field("unit").type == pa.string()
+    assert aligned.column("unit").to_pylist() == ["mg/dL", None]
+
+    # A list-valued unit (one list per code) is not a unit per row, and cannot be joined to a string modifier.
+    list_valued = pa.table({"code": ["LAB//50912"], "unit": pa.array([["mg/dL"]], pa.list_(pa.string()))})
+    with pytest.raises(SchemaValidationError, match="unit"):
+        CodeMetadataSchema.validate(list_valued)
+
+    # The column stays optional: tables without it remain valid.
+    without_unit = CodeMetadataSchema.align(pa.Table.from_pylist([{"code": "some_code"}]))
+    assert "unit" not in without_unit.column_names
 
 
 def test_subject_splits_schema():

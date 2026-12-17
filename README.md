@@ -332,6 +332,7 @@ number of custom columns to further describe the codes contained in the dataset.
 | `code`          | The primary categorical descriptor of a possible measurement in the corresponding dataset. Links to the `DataSchema` schema on the `code` column.                                        | `pa.string()`           | Yes          | No           |
 | `description`   | A human-readable description of what this code means.                                                                                                                                    | `pa.string()`           | No           | Yes          |
 | `parent_codes`  | A list of string identifiers for higher-level or parent codes in an ontological hierarchy. These may link to other codes in this MEDS dataset or external vocabularies (e.g., OMOP CDM). | `pa.list_(pa.string())` | No           | Yes          |
+| `unit`          | The unit of `numeric_value` for every event with this code, as recorded by the source (no normalisation is implied). Null when the code has no numeric values or the unit is unknown.    | `pa.string()`           | No           | Yes          |
 
 #### Usage
 
@@ -342,10 +343,17 @@ code: string
 description: string
 parent_codes: list<item: string>
   child 0, item: string
+unit: string
 
 ```
 
 Validation and alignment work much as they do for the `DataSchema` schema.
+
+> [!NOTE]
+> `unit` holds one unit per row, so that `numeric_value` is comparable within a row. If a source records
+> several units under one code, put the unit into the code (e.g., `LAB//50912//mg/dL`) or into a `unit` column
+> of the data declared in `code_modifier_columns`. In the latter case the rows of this table are keyed by
+> `(code, unit)`, and both sides of that join are strings.
 
 > [!NOTE]
 > The fact that all data codes should appear in this file is not captured in the `validate` or `align` methods
