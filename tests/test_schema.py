@@ -2,6 +2,8 @@ import datetime
 
 import jsonschema
 import pyarrow as pa
+import pytest
+from flexible_schema.exceptions import TableValidationError
 
 from meds import (
     CodeMetadataSchema,
@@ -149,3 +151,18 @@ def test_dataset_metadata_schema():
         jsonschema.validate(instance=dataset_metadata.to_dict(), schema=DatasetMetadataSchema.schema())
     except Exception as e:
         raise AssertionError(f"DataSchemaset metadata does not follow schema: {e}") from e
+
+
+def test_dataset_metadata_synthetic():
+    """An omitted flag is distinct from an explicit declaration of non-synthetic data."""
+    assert "synthetic" not in DatasetMetadataSchema(dataset_name="Example").to_dict()
+    for value in (True, False):
+        metadata = {"synthetic": value}
+        DatasetMetadataSchema.validate(metadata)
+        assert DatasetMetadataSchema(**metadata).to_dict()["synthetic"] is value
+
+
+@pytest.mark.parametrize("value", ["false", 0, None])
+def test_dataset_metadata_rejects_non_boolean_synthetic(value):
+    with pytest.raises(TableValidationError):
+        DatasetMetadataSchema.validate({"synthetic": value})

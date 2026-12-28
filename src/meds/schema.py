@@ -200,6 +200,8 @@ class DatasetMetadataSchema(JSONSchema):
             contain identifiers for the site of care.
         other_extension_columns: A list of columns in the data that are not part of the core MEDS data schema
             and contain other columns beyond those described above.
+        synthetic: True if any of the data is simulated, False if none is simulated. Omit this field if
+            the status is unknown.
     """
 
     dataset_name: Optional(str)
@@ -216,6 +218,7 @@ class DatasetMetadataSchema(JSONSchema):
     additional_value_modality_columns: Optional(list[str])
     site_id_columns: Optional(list[str])
     other_extension_columns: Optional(list[str])
+    synthetic: Optional(bool)
 
 
 ############################################################
