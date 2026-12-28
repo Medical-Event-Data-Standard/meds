@@ -264,6 +264,9 @@ Fields:
     contain identifiers for the site of care.
 14. `other_extension_columns`: A list of columns in the data that are not part of the core MEDS data schema and
     contain other columns beyond those described above.
+15. `synthetic`: Set to `true` if any of the data is simulated, including when a dataset combines real
+    and simulated records. Set to `false` if none of the data is simulated. Omit the field if the status
+    is unknown.
 
 #### Examples
 
@@ -287,7 +290,8 @@ JSON blobs. You can't align JSON blobs, as that functionality only exists for `P
                 'code_modifier_columns': {'type': 'array', 'items': {'type': 'string'}},
                 'additional_value_modality_columns': {'type': 'array', 'items': {'type': 'string'}},
                 'site_id_columns': {'type': 'array', 'items': {'type': 'string'}},
-                'other_extension_columns': {'type': 'array', 'items': {'type': 'string'}}},
+                'other_extension_columns': {'type': 'array', 'items': {'type': 'string'}},
+                'synthetic': {'type': 'boolean'}},
  'required': [],
  'additionalProperties': True}
 >>> DatasetMetadataSchema.dataset_name_name
