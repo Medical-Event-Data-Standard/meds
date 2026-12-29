@@ -1,5 +1,6 @@
 from meds._version import __version__
 
+from .code_metadata import complete_code_metadata
 from .schema import (
     CodeMetadataSchema,
     DataSchema,
@@ -30,6 +31,7 @@ _exported_objects = {
     "held_out_split": held_out_split,
     "SubjectSplitSchema": SubjectSplitSchema,
     "CodeMetadataSchema": CodeMetadataSchema,
+    "complete_code_metadata": complete_code_metadata,
     "DatasetMetadataSchema": DatasetMetadataSchema,
     "birth_code": birth_code,
     "death_code": death_code,
