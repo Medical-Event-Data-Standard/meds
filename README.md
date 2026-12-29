@@ -318,8 +318,7 @@ number of custom columns to further describe the codes contained in the dataset.
 > The `code` column in the `CodeMetadataSchema` schema is required to contain all unique codes found in the
 > corresponding raw MEDS dataset (though this property may or may not hold after pre-processing steps happen).
 > This ensures that downstream users can reliably scan the "vocabulary" of the dataset without processing all
-> shards. Helpers to ensure this can be added easily to any dataset that is otherwise valid are being added
-> currently; see #86 to follow developments here.
+> shards. Use `complete_code_metadata` to build the table or add missing codes during an ETL.
 
 > [!NOTE]
 > It is also not guaranteed that the rows in this table will all be unique w.r.t. the `code` column. Certain
@@ -351,6 +350,22 @@ Validation and alignment work much as they do for the `DataSchema` schema.
 > The fact that all data codes should appear in this file is not captured in the `validate` or `align` methods
 > on the `CodeMetadataSchema` schema. This is because that validation requires knowledge of not just the code
 > metadata table, but also the raw data itself.
+
+Pass a table or an iterable of tables or record batches to `complete_code_metadata`. Only the `code`
+column is needed. For example, a Parquet reader can supply `iter_batches(columns=["code"])` without loading
+all events into memory. If you already have metadata, the helper keeps every row, including code modifiers
+and codes absent from the events. It appends missing codes in sorted order, with nulls in all other columns.
+
+```pycon
+>>> from meds import complete_code_metadata
+>>> shards = [pa.table({"code": ["B", "A"]}), pa.table({"code": ["B", "C"]})]
+>>> complete_code_metadata(shards)["code"].to_pylist()
+['A', 'B', 'C']
+>>> existing = pa.table({"code": ["B"], "description": ["Blood pressure"]})
+>>> complete_code_metadata(shards, existing).to_pydict()
+{'code': ['B', 'A', 'C'], 'description': ['Blood pressure', None, None]}
+
+```
 
 ### The `SubjectSplitSchema` schema
 
